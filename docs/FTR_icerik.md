@@ -77,7 +77,7 @@ Stage-1, 2a ve 2b ayrıntıları §3.3'te, held-out sayıları §4.1 Tablo 1'de.
 
 ## 3.3 Çözüm Detayları
 
-Temel ilke: tam kare yalnızca Stage-1'e girer, sonrası ROI kırpıkları üzerinde çalışır, akış tümüyle ID-merkezlidir. Bağımlılık sürümlerini sabitleyip build'de imaja gömdük, çalışma anında internet gerekmez. Sürümler: PyTorch+torchvision 2.5.1/0.20.1 (cu121, T4 sm_75), Ultralytics 8.4.66 (YOLO26 tespit/pose/cls + ByteTrack), OpenCV-headless 4.10.0.84, fast-plate-ocr 1.1.0 (ONNX `global-plates-mobile-vit-v2`), ONNXRuntime 1.20.1, EasyOCR 1.7.2, Pydantic 2.13.4 (D-2 `schema.py`) ve NumPy 2.1.3.
+Temel ilke: tam kare yalnızca Stage-1'e girer, sonrası ROI kırpıkları üzerinde çalışır, akış tümüyle ID-merkezlidir. Bağımlılık sürümlerini sabitleyip build'de imaja gömdük, çalışma anında internet gerekmez. Sürümler: PyTorch+torchvision 2.5.1/0.20.1 (cu121, T4 sm_75), Ultralytics 8.4.66 (YOLO26 tespit/pose/cls + ByteTrack), OpenCV-headless 4.10.0.84, fast-plate-ocr 1.1.0 (ONNX `global-plates-mobile-vit-v2`), ONNXRuntime 1.20.1, EasyOCR 1.7.2, Pydantic 2.13.4 (D-2 `schema.py`) ve NumPy 2.1.3. YOLO26 provenansı: Ultralytics'in 8.4.x sürüm hattında yayımlanan, DFL'yi kaldırıp NMS-free (uçtan-uca) çıkarım kafası getiren ve ProgLoss+STAL+MuSGD eğitim iyileştirmeleriyle edge-öncelikli hızı hedefleyen YOLO ailesidir (bkz. docs.ultralytics.com/models/yolo26); omurgamızı bu aileye ve 8.4.66 sürümüne sabitledik.
 
 **Donanım ayrımı:** Eğitimi RTX 5070 (cu128) üzerinde yaptık, dağıtım T4 (sm_75, CUDA 12.1) üzerinde çalışacak. İkisi farklı CUDA ABI'sine sahip olduğundan `roadguard/device.py` gerçek bir kernel çalıştırıp "no kernel image" türü uyumsuzlukları yakalar. Doğrulayamazsa EasyOCR ve fast-plate-ocr dâhil sessizce CPU veya MPS'e geçer.
 
