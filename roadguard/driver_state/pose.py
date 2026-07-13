@@ -62,6 +62,14 @@ class PoseDriverClassifier(DriverClassifier):
             if fallback.exists():
                 log.warning("Pose ağırlığı yok (%s) → stok %s kullanılıyor", path, fallback)
                 path = fallback
+            else:
+                # FAIL-LOUD (detector ile aynı sözleşme): var-olmayan yolu YOLO()'ya
+                # geçirip offline imajda sessiz ağ-indirmesine düşmek yerine net dur.
+                raise FileNotFoundError(
+                    f"Pose ağırlığı bulunamadı: {path} (fallback {fallback} da yok). "
+                    f"'laptop' profili yolo26s-pose bekler; weights/ yalnız l-pose içerir. "
+                    f"Ağırlığı indirin ya da --profile server (yolo26l-pose) kullanın."
+                )
         self.model = YOLO(str(path))
         self.conf = float(cfg.get("models.driver_state.pose_conf", 0.25))
         self.kp_conf = float(cfg.get("models.driver_state.pose_kp_conf", 0.30))

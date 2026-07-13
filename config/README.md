@@ -49,9 +49,16 @@ sırası: `--profile` argümanı > `ROADGUARD_PROFILE` env > yok. CLI: `--profil
 
 | Profil | Dedektör | Cihaz | imgsz | Hedef |
 |---|---|---|---|---|
-| `server` | yolo26l | auto (CUDA) | 960 | sunucu, maksimum doğruluk (önerilen) |
-| `laptop` | yolo26s | auto (MPS) | 640 | geliştirme, hafif |
+| `server` | yolo26l | auto (CUDA) | 960 | sunucu, maksimum doğruluk (**önerilen · varsayılan**) |
+| `laptop` | yolo26s | auto (MPS) | 640 | geliştirme, hafif — **ağırlık repoda YOK** (aşağıya bakın) |
 | `v4-finetune` | yolguvenligi_types_v4 (ESKİ yolov8m) | auto | 768 | A/B kıyas tabanı — production değil (production: YOLO26) |
+
+> **`laptop` profili notu.** `weights/` yalnız `l`-varyantlarını içerir (`yolo26l.pt`,
+> `yolo26l-pose.pt`). `laptop` profili `yolo26s*` bekler ve bu ağırlıklar repoya dahil
+> **değildir**. Ağırlık diskte yoksa artık sessizce ağdan indirmeye düşülmez; dedektör/pose
+> yükleyicisi **net bir `FileNotFoundError` ile durur** (offline D-2 imajında sessiz kırılma
+> riski kapatıldı). Dizüstünde koşmak için önce `yolo26s*.pt` indirin ya da varsayılan
+> `server` profilini (l-varyantları) kullanın.
 
 Kendi profilinizi ekleyin (`config/profiles/uretim.yaml`) → `--profile uretim`. Liste:
 `python -c "from roadguard.config import available_profiles as a; print(a())"`. Detay: `docs/dagitim.md`.

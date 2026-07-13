@@ -29,7 +29,7 @@ class YOLO26Detector(Detector):
 
         # Yol repo köküne göre çözülür (CWD-bağımsız); yapılandırılan ağırlık yoksa
         # stok yolo26s.pt'ye LOGLU fallback (sessiz mock düşüşü yerine).
-        configured = resolve_repo_path(cfg.get("models.detector.path", "weights/yolo26s.pt"))
+        configured = resolve_repo_path(cfg.get("models.detector.path", "weights/yolo26l.pt"))
         if not configured.exists():
             fallback = resolve_repo_path("weights/yolo26s.pt")
             if fallback.exists():
@@ -37,6 +37,16 @@ class YOLO26Detector(Detector):
                     "Detector ağırlığı yok (%s) → stok %s kullanılıyor", configured, fallback
                 )
                 configured = fallback
+            else:
+                # FAIL-LOUD: ne yapılandırılan ne de fallback ağırlığı diskte yok. Sessizce
+                # var-olmayan yolu YOLO()'ya geçirmek offline D-2 imajında ultralytics'i
+                # ağdan indirmeye zorlar (kriptik hata / hakem ortamında çöküş). Net mesajla
+                # dur: hangi ağırlık, hangi fallback aranmış açıkça bildirilir.
+                raise FileNotFoundError(
+                    f"Dedektör ağırlığı bulunamadı: {configured} (fallback {fallback} da yok). "
+                    f"weights/ yalnız l-varyantlarını içerir; 'laptop' profili (yolo26s*) için "
+                    f"önce ağırlıkları eğitin/indirin ya da --profile server (yolo26l) kullanın."
+                )
         self.path = str(configured)
         self.model = YOLO(self.path)
         self.conf = float(cfg.get("models.detector.conf", 0.35))
