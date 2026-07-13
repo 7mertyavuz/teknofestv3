@@ -17,11 +17,11 @@ import re
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_JUSTIFY, TA_CENTER, TA_LEFT
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import (CondPageBreak, Image, KeepTogether, PageBreak, Paragraph,
+from reportlab.platypus import (CondPageBreak, Image, PageBreak, Paragraph,
                                 SimpleDocTemplate, Spacer, Table, TableStyle)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -129,8 +129,6 @@ def _fig(name, caption):
         return []
     from reportlab.lib.utils import ImageReader
     iw, ih = ImageReader(p).getSize()
-    w = min(15.5 * cm, iw * 0.0264583 * cm / 0.0264583)  # px→pt handled by reportlab; cap width
-    w = min(15.5 * cm, iw)
     scale = (15.5 * cm) / iw if iw > 15.5 * cm else 1.0
     return [Spacer(1, 6), Image(p, width=iw * scale, height=ih * scale),
             Paragraph(caption, ST["cap"])]

@@ -19,6 +19,7 @@ runs/
 
 # teslim build artifacts (tekrar-uretilebilir)
 teslim/kod.zip
+teslim/*.zip
 teslim/*.tar
 data/vehicle_cls/
 data/rf_cache/

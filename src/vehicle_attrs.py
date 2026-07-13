@@ -17,7 +17,7 @@ import os
 
 import numpy as np
 
-from src.d2_labels import COLORS, normalize_color, normalize_vehicle_type
+from src.d2_labels import normalize_color, normalize_vehicle_type
 
 log = logging.getLogger("teknofestv3.vehicle_attrs")
 
