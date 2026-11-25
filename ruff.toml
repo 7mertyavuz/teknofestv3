@@ -2,6 +2,11 @@
 # Varsayılan lint seti (E4/E7/E9/F) korunur; yalnızca yardımcı script'ler için
 # bilinçli istisnalar tanımlanır.
 
+[lint]
+# Varsayılan set AÇIKÇA sabitlenir: CI ruff'ı sürüm-sabitsiz kurar ve yeni ruff
+# sürümleri varsayılan kural setini genişletebilir (lint kendiliğinden kırmızıya döner).
+select = ["E4", "E7", "E9", "F"]
+
 [lint.per-file-ignores]
 # docs/ altındaki PDF/şekil üretim script'leri kompakt yazıldı (tek-satır ifadeler)
 "docs/**/*.py" = ["E701", "E702"]
