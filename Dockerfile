@@ -36,16 +36,17 @@ COPY src/ /app/src/
 COPY main.py README.md ./
 
 # 4) ÇEVRİMDIŞI MODEL GÖMME (build'de internet var, runtime YOK):
-#    Pipeline'ı bir kez kara-kare üzerinde ısıt → tüm YOLO26 ağırlıkları yüklenir,
-#    EasyOCR (craft+latin) ve fast-plate-ocr (mobile-vit) ONNX modelleri İNER ve
-#    image'a gömülür. ultralytics sync kapatılır (runtime ağ çağrısı olmasın).
+#    Pipeline'ı bir kez gri-kare üzerinde ısıt → tüm YOLO26 ağırlıkları yüklenir,
+#    fast-plate-ocr (mobile-vit) ONNX modeli İNER ve image'a gömülür. EasyOCR modelleri
+#    GÖMÜLMEZ: easyocr yalnız plate.early_read açıkken lazy kurulur (varsayılan kapalı).
+#    ultralytics sync kapatılır (runtime ağ çağrısı olmasın).
 RUN yolo settings sync=False 2>/dev/null || true
 RUN python3 - <<'PY'
 import numpy as np
 from roadguard.config import load_config
 from roadguard.pipeline.pipeline import Pipeline
 p = Pipeline(load_config())
-# 2 kare: OCR motoru (fastplate+easyocr) plaka yolunda tetiklensin diye plaka-benzeri desen
+# 2 düz gri kare: model yükleme/ısınma (araç tespiti olmaz → plaka/OCR yolu tetiklenmez)
 for i in range(2):
     p.process_frame(np.full((720, 1280, 3), 127, np.uint8), i)
 p.close()
