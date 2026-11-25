@@ -3,8 +3,9 @@
 docker run ... → otomatik başlar:
   /app/data/input/video.mp4  →  /app/data/output/results.json
 
-KURAL (D-2 §5.4): Ortam (hostname/IP/env/dosya) tespit edip DAVRANIŞ değiştiren
-hiçbir yapı YOKTUR. Yollar sabittir; tek davranış vardır.
+KURAL (D-2 §5.4): Yollar sabittir; hostname/IP/dosya tespitiyle dallanma yoktur.
+NOT: roadguard/config.load_config ROADGUARD_PROFILE / AI_MODE / ROADGUARD_DEVICE env'leri
+tanımlıysa profili/AI modunu/cihazı değiştirir; teslim imajı (Dockerfile) bunları tanımlamaz.
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ log = logging.getLogger("teknofestv3.main")
 
 
 def main() -> int:
-    # SABİT yollar — tek davranış, ortam/env'e göre dallanma YOK (D-2 §5.4).
+    # SABİT yollar (D-2 §5.4). Config env override'ları için modül docstring'ine bakın.
     input_path = INPUT_PATH
     output_path = OUTPUT_PATH
     weights_path = WEIGHTS_PATH

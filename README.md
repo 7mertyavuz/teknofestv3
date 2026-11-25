@@ -24,8 +24,8 @@ video.mp4
 [Stage-1] YOLO26 araç + kişi tespiti + ByteTrack takip ─┐
   │  alan-ağırlıklı sınıf oyu, min-track kapısı          │ driver_lock
   ▼                                                       ▼ (sürücü/yolcu)
-[Stage-2a] Sürücü durumu (YOLO26-pose hibrit + custom_smoking/seatbelt)
-           16/8 zaman-oylaması → sigara/telefon/kemer/slalom
+[Stage-2a] Sürücü durumu (YOLO26-pose hibrit + custom_smoking)
+           16/8 zaman-oylaması → sigara/telefon/slalom (kemer: kapalı, aşağıya bkz.)
 [Stage-2b] Plaka: custom_license_plate (mAP50 0.983) sıkı kırpma
            → fast-plate-ocr / EasyOCR + TR-normalizasyon + ağırlıklı oy konsensüsü
 [Attrs]    Araç tipi (7-sınıf model/heuristik) + renk (HSV baskın-renk)
@@ -72,8 +72,8 @@ Plaka okunamazsa `"tespit edilemedi"`; net ayırt edilemeyen tip/renk uydurulmaz
 | `confidence_score ∈ [0,1]` float | ✅ `clamp_conf` |
 | base `nvidia/cuda:12.1.0-base-ubuntu22.04`, GPU=cuda | ✅ `Dockerfile` |
 | İmaj ≤8GB, çalışma ≤10dk, runtime internet YOK | ✅ torch cu121 + offline model-bake |
-| §5.4: ortam/IP/hostname/env tespitiyle davranış değiştirme YOK | ✅ tek davranış, sabit yol |
-| Bozuk/eksik video'da çökme yok | ✅ kare-başına + global try/except, fallback results.json |
+| §5.4: ortam/IP/hostname/env tespitiyle davranış değiştirme YOK | ⚠️ `main.py` yolları sabit; ancak `roadguard/config.py` `ROADGUARD_PROFILE`, `AI_MODE`, `ROADGUARD_DEVICE` env'leri tanımlıysa profili/AI modunu/cihazı değiştirir. Teslim imajı (`Dockerfile`) bunları tanımlamaz. |
+| Bozuk/eksik video'da çökme yok | ✅ kare-başına (`Pipeline.frames`: hatalı kare loglanıp atlanır) + global try/except, fallback results.json |
 
 ## Çalıştırma (D-2 hakem akışı)
 
@@ -102,7 +102,11 @@ python -c "from src.predict import run_inference; import json; print(json.dumps(
 | `yolo26l-pose.pt` | Sürücü pose (kişi keypoint) | stok |
 | `custom_license_plate.pt` | Plaka tespiti (sıkı kırpma) | mAP50 **0.983** |
 | `custom_smoking.pt` | Sigara tespiti | mAP50 **0.856** |
-| `custom_seatbelt.pt` | Emniyet kemeri | mAP50 **0.895** |
+| `custom_seatbelt.pt` | Emniyet kemeri | mAP50 **0.895** — **çıkarım hattına bağlı DEĞİL** |
+
+> **Kemer:** `custom_seatbelt.pt` imaja kopyalanır ama hiçbir kod yolu onu yüklemez ve
+> `models.driver_state.no_seatbelt.enabled: false` → bugünkü teslimde
+> `emniyet_kemeri_ihlali` **üretilmez**.
 
 Araç-tip (7-sınıf, `vehicle_type.pt`, held-out top1 **0.933**) eğitilip `weights/`'e
 eklenir; **yoksa** sistem stok heuristiğe + dürüst düşük-güvene düşer (asla uydurma

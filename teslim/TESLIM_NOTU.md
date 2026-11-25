@@ -29,7 +29,11 @@ docker run --rm --gpus all \
 ### Ek doğrulamalar
 - İmaj boyutu: **3.63 GB ≤ 8 GB** (`docker image inspect`).
 - Runtime internetsiz: tüm bağımlılık + YOLO26 ağırlıkları + EasyOCR/fast-plate-ocr modelleri **build aşamasında gömülü** (uçtan uca CPU testi: modeller cache'den, indirme yok).
-- §5.4: ortam/hostname/IP/env tespitiyle davranış değiştiren kod **YOK** (tek davranış, sabit yol).
+- §5.4: `main.py` yolları sabit, hostname/IP/dosya tespiti yok. **Ancak** `roadguard/config.py`
+  `ROADGUARD_PROFILE`, `AI_MODE`, `ROADGUARD_DEVICE` env'leri tanımlıysa profili/AI modunu/cihazı
+  değiştirir; teslim imajı (`Dockerfile`) bu değişkenleri tanımlamaz.
+- Emniyet kemeri: `custom_seatbelt.pt` imajda var ama yüklenmiyor; `no_seatbelt.enabled: false`
+  → `emniyet_kemeri_ihlali` üretilmez.
 - Bozuk/eksik video: kare-başına + global try/except → her durumda geçerli results.json (çökme yok).
 - Şema: `tests/test_d2_schema.py` + `tests/test_robustness.py` (CI'da) — anahtar/etiket/ASCII/plaka-regex/conf birebir.
 
