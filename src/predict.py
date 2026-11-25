@@ -282,8 +282,8 @@ def _build_results(video_id, veh, behavior_spans, object_spans, person_roles, ty
         max(main_persons, key=lambda k: main_persons[k]["driver"] + main_persons[k]["passenger"])
         if main_persons else None
     )
-    # Koltuk başına TEK kayıt: track ID değişince aynı yolcu birden çok pid olur (video_2
-    # on_koltuk×2); aynı koltuğun pid'lerinin zamanları birleştirilip tek epizot seçilir.
+    # Koltuk başına TEK kayıt: track ID değişince aynı yolcu birden çok pid olabilir; aynı
+    # koltuğun pid'lerinin zamanları birleştirilip tek epizot seçilir (mükerrer satır olmaz).
     seat_times: dict[str, list[tuple[float, float]]] = defaultdict(list)
     for pid, rec in main_persons.items():
         if pid == driver_pid:

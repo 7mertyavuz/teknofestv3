@@ -92,8 +92,9 @@ def test_min_passenger_frames_threshold(tmp_path):
 
 
 def test_one_record_per_seat_on_track_id_switch(tmp_path):
-    # STATE.md'de gözlenen 'on_koltuk×2': aynı yolcunun track ID'si değişince iki pid oluşur;
-    # koltuk başına tek kayıt beklenir, en çok kare gören epizodun tepesiyle.
+    # Aynı yolcunun track ID'si değişince iki pid oluşabilir (sentetik senaryo; STATE.md'deki
+    # video_2 'on_koltuk×2' sürücü-FP'siydi, P2'de giderildi). Koltuk başına tek kayıt
+    # beklenir, en çok kare gören epizodun tepesiyle.
     veh = {MAIN: _veh_rec(200, 5000.0)}
     persons = {
         1: _person(MAIN, driver=150),
