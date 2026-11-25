@@ -4,12 +4,14 @@
 # Açıklamalar için bkz. config/README.md
 #
 # PROFİLLER (config/profiles/*.yaml): bu taban dosyanın ÜZERİNE derin-merge edilir.
-#   python -m roadguard --profile server      # sunucu: yolo26l, CUDA, büyük imgsz (VARSAYILANLA AYNI)
+#   python -m roadguard --profile server      # sunucu: yolo26l, CUDA; VARSAYILANDAN FARKLI: conf 0.08 /
+#                                             #   imgsz 960 / pose_imgsz 768 (taban: 0.10 / 768 / 640)
 #   python -m roadguard --profile laptop      # geliştirme: yolo26s, MPS/CPU, hafif
 #   python -m roadguard --profile v4-finetune # ESKİ yolov8m — yalnız A/B kıyas tabanı (production DEĞİL)
 #   ROADGUARD_PROFILE=server python -m roadguard   # env ile de seçilebilir
 # Mevcut profiller: `python -c "from roadguard.config import available_profiles as a; print(a())"`
 # Bu repo SUNUCU dağıtımı içindir (edge değil) → varsayılan dedektör yolo26l.
+# Docker/main.py (src/predict.py) profil SEÇMEZ → teslimde bu taban değerler koşar.
 # =============================================================================
 
 runtime:
