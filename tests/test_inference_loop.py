@@ -143,3 +143,21 @@ def test_main_passes_process_start_to_inference(tmp_path, monkeypatch):
     monkeypatch.setattr(predict, "run_inference", _fake_run)
     assert main.main() == 0
     assert seen["start_time"] == main.PROCESS_START_T
+
+
+def test_accumulate_errors_are_logged_as_warning(tmp_path, fake_pipeline, monkeypatch, caplog):
+    """_accumulate'deki sistematik hata DEBUG'da yutulmamalı (WARNING görünür)."""
+    import logging
+
+    video = _write_video(tmp_path / "video.avi")
+
+    def _boom(_t):
+        raise KeyError("enjekte birikim hatası")
+
+    monkeypatch.setattr(predict, "round_time", _boom)
+    with caplog.at_level(logging.WARNING, logger="teknofestv3.predict"):
+        doc = predict.run_inference(video, str(tmp_path))
+    assert validate_results(doc) == []
+    msgs = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert sum("birikime yazılamadı, atlandı" in m for m in msgs) == 5  # ilk 5 kare izli
+    assert any(f"{N_FRAMES} kare birikime yazılamadı" in m for m in msgs)  # özet

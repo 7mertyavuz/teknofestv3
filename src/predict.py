@@ -195,6 +195,7 @@ def run_inference(
                     rec["times"].append((t, 0.5))
 
     budget_hit = False
+    acc_failed = 0
     try:
         for frame, anno, _events in pipe.frames(video_path, max_frames=max_frames):
             if time.time() - start_t > RUNTIME_BUDGET_S:
@@ -207,10 +208,19 @@ def run_inference(
             try:
                 _accumulate(frame, anno)
             except Exception as fe:  # noqa: BLE001 — tek kare hatası tüm koşuyu bitirmesin
-                log.debug("kare %s atlandı: %s", getattr(anno, "frame_id", "?"), fe)
+                # Sistematik hata (ör. alan adı değişikliği) DEBUG'da yutulup boş-ama-geçerli
+                # çıktıya dönüşmesin: ilk birkaç hata WARNING (izli), sonrası sayılır.
+                acc_failed += 1
+                if acc_failed <= 5:
+                    log.warning(
+                        "kare %s birikime yazılamadı, atlandı: %s",
+                        getattr(anno, "frame_id", "?"), fe, exc_info=acc_failed == 1,
+                    )
                 continue
         if budget_hit:
             log.info("Bütçe-kesimli finalize: %.0fs işlendi", time.time() - start_t)
+        if acc_failed:
+            log.warning("%d kare birikime yazılamadı", acc_failed)
     except Exception as e:  # noqa: BLE001 — kaynak açma/okuma hatası: kısmi sonuçla devam (D-2 §7)
         log.warning("Çıkarım kaynak hatası (kısmi sonuçla devam): %s", e)
     finally:
