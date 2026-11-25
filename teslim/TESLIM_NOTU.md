@@ -28,7 +28,7 @@ docker run --rm --gpus all \
 
 ### Ek doğrulamalar
 - İmaj boyutu: **3.63 GB ≤ 8 GB** (`docker image inspect`).
-- Runtime internetsiz: tüm bağımlılık + YOLO26 ağırlıkları + EasyOCR/fast-plate-ocr modelleri **build aşamasında gömülü** (uçtan uca CPU testi: modeller cache'den, indirme yok).
+- Runtime internetsiz: tüm bağımlılık + YOLO26 ağırlıkları + fast-plate-ocr modeli **build aşamasında gömülü** (uçtan uca CPU testi: modeller cache'den, indirme yok). EasyOCR modelleri gömülmez; easyocr yalnız `plate.early_read` açıkken (varsayılan kapalı) ya da fast-plate-ocr kurulamazsa yedek olarak kurulur.
 - §5.4: `main.py` yolları sabit, hostname/IP/dosya tespiti yok. **Ancak** `roadguard/config.py`
   `ROADGUARD_PROFILE`, `AI_MODE`, `ROADGUARD_DEVICE` env'leri tanımlıysa profili/AI modunu/cihazı
   değiştirir; teslim imajı (`Dockerfile`) bu değişkenleri tanımlamaz.
