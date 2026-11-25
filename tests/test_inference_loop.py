@@ -1,6 +1,7 @@
 """Orkestratör döngüsü testleri (model yüklemeden; Pipeline sahte, frames() GERÇEK).
 
 - Tek karede tespit/takip/pose istisnası videonun geri kalanını öldürmemeli.
+- Süre bütçesi model yüklemeyi de saymalı.
 """
 
 import os
@@ -41,7 +42,7 @@ def fake_pipeline(monkeypatch):
     """
     for k in ("ROADGUARD_PROFILE", "AI_MODE", "ROADGUARD_DEVICE"):
         monkeypatch.delenv(k, raising=False)
-    state = {"processed": [], "fail": {}}
+    state = {"processed": [], "fail": {}, "on_init": None}
 
     def _init(self, cfg):
         self.detector = SimpleNamespace(last_aux=[])
@@ -49,6 +50,8 @@ def fake_pipeline(monkeypatch):
         self.speed = SimpleNamespace(fps=None)
         self.fps = None
         self.frame_idx = 0
+        if state["on_init"]:
+            state["on_init"]()  # model yükleme süresi simülasyonu
 
     def _process_frame(self, frame, frame_idx=None):
         stage = state["fail"].get(frame_idx)
@@ -92,3 +95,51 @@ def test_every_frame_failing_still_yields_valid_results(tmp_path, fake_pipeline)
     assert validate_results(doc) == []
     assert doc["tespitler"] == []
 
+
+def test_runtime_budget_counts_model_loading(tmp_path, fake_pipeline, monkeypatch):
+    """Model yükleme bütçeyi tüketirse döngü ilk karede kesilmeli (yükleme sayılıyor)."""
+    video = _write_video(tmp_path / "video.avi")
+    clock = {"t": 1000.0}
+    monkeypatch.setattr(predict, "time", SimpleNamespace(time=lambda: clock["t"]))
+
+    def _slow_load():
+        clock["t"] += predict.RUNTIME_BUDGET_S + 1.0
+
+    fake_pipeline["on_init"] = _slow_load
+    doc = predict.run_inference(video, str(tmp_path))
+    # bütçe kontrolü ilk kare üretildikten sonra koşar → en fazla 1 kare, birikim yok
+    assert fake_pipeline["processed"] == [0]
+    assert doc["tespitler"] == []
+    assert validate_results(doc) == []
+
+
+def test_runtime_budget_honours_process_start(tmp_path, fake_pipeline):
+    """main.py'nin verdiği süreç-başlangıç zamanı bütçeye dahil edilir."""
+    import time
+
+    video = _write_video(tmp_path / "video.avi")
+    start = time.time() - predict.RUNTIME_BUDGET_S - 1.0
+    doc = predict.run_inference(video, str(tmp_path), start_time=start)
+    assert fake_pipeline["processed"] == [0]
+    assert doc["tespitler"] == []
+    assert validate_results(doc) == []
+
+
+def test_main_passes_process_start_to_inference(tmp_path, monkeypatch):
+    import main
+
+    video = _write_video(tmp_path / "video.avi")
+    seen = {}
+
+    def _fake_run(path, weights, start_time=None):
+        seen["start_time"] = start_time
+        return {"video_id": "video.avi",
+                "arac_bilgisi": {"tip": None, "plaka": "tespit edilemedi", "renk": None,
+                                 "confidence_score": 0.0},
+                "tespitler": []}
+
+    monkeypatch.setattr(main, "INPUT_PATH", video)
+    monkeypatch.setattr(main, "OUTPUT_PATH", str(tmp_path / "out" / "results.json"))
+    monkeypatch.setattr(predict, "run_inference", _fake_run)
+    assert main.main() == 0
+    assert seen["start_time"] == main.PROCESS_START_T

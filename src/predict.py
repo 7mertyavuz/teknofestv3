@@ -44,7 +44,8 @@ TOP_CROPS = 5
 MIN_PASSENGER_FRAMES = 8
 # SÜRE BÜTÇESİ (D-2 ≤10dk): işleme bu süreyi aşarsa döngü kesilir, ELDEKİ sonuçla GEÇERLİ
 # results.json yazılır (hakem konteyneri 10dk'da öldürür → çıktısız kalmaktansa kısmi-geçerli).
-# Tek davranış, ortam-tespiti yok (§5.4). Model yükleme dahil run_inference başından ölçülür.
+# Tek davranış, ortam-tespiti yok (§5.4). Süreç başından (main.py) ölçülür → model yükleme
+# dahildir; finalize (_build_results, araç-tip modeli) ve konteyner açılışı bütçe DIŞINDA.
 RUNTIME_BUDGET_S = 540.0
 
 
@@ -86,8 +87,15 @@ def _seat_label(person: dict, vehicle_bbox) -> str | None:
     return "arka_koltuk_1" if rx < 0.5 else "arka_koltuk_2"
 
 
-def run_inference(video_path: str, weights_path: str = "/app/weights", max_frames=None) -> dict:
-    """Videoyu işleyip D-2 results.json sözlüğü döndürür."""
+def run_inference(
+    video_path: str, weights_path: str = "/app/weights", max_frames=None, start_time=None
+) -> dict:
+    """Videoyu işleyip D-2 results.json sözlüğü döndürür.
+
+    start_time: süre bütçesinin başlangıcı (time.time()); main.py süreç başlangıcını verir.
+    Verilmezse bu fonksiyonun başı alınır — her iki durumda model yükleme bütçeye dahildir.
+    """
+    start_t = start_time if start_time is not None else time.time()
     from roadguard.config import load_config
     from roadguard.pipeline.pipeline import Pipeline
 
@@ -186,7 +194,6 @@ def run_inference(video_path: str, weights_path: str = "/app/weights", max_frame
                     rec["seats"][seat] += 1
                     rec["times"].append((t, 0.5))
 
-    start_t = time.time()
     budget_hit = False
     try:
         for frame, anno, _events in pipe.frames(video_path, max_frames=max_frames):

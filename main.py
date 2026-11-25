@@ -12,6 +12,11 @@ from __future__ import annotations
 import logging
 import os
 import sys
+import time
+
+# Süre bütçesinin (src/predict.RUNTIME_BUDGET_S) başlangıcı: süreç açılışı. Ağır importlar
+# (torch/ultralytics) ve model yükleme main() içinde olduğu için bütçeye dahildir.
+PROCESS_START_T = time.time()
 
 # src/ ve roadguard/ paketlerine erişim (repo kökü)
 sys.path.append(os.path.abspath(os.path.dirname(__file__)))
@@ -45,7 +50,7 @@ def main() -> int:
     try:
         from src.predict import run_inference
 
-        doc = run_inference(input_path, weights_path)
+        doc = run_inference(input_path, weights_path, start_time=PROCESS_START_T)
     except Exception as e:  # noqa: BLE001 — hiçbir koşulda çıktısız çökme yok (D-2 §7)
         log.exception("Çıkarım başarısız; fallback results.json yazılıyor: %s", e)
         doc = fallback_doc(video_id)
