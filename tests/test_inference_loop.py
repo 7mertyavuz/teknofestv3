@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 import cv2  # noqa: E402
 
 import src.predict as predict  # noqa: E402
+import roadguard.pipeline.pipeline as pipeline_mod  # noqa: E402
 from roadguard.pipeline.pipeline import Pipeline  # noqa: E402
 from roadguard.schema import AnnotationFrame, BBox  # noqa: E402
 from src.d2_labels import validate_results  # noqa: E402
@@ -42,7 +43,7 @@ def fake_pipeline(monkeypatch):
     """
     for k in ("ROADGUARD_PROFILE", "AI_MODE", "ROADGUARD_DEVICE"):
         monkeypatch.delenv(k, raising=False)
-    state = {"processed": [], "fail": {}, "on_init": None}
+    state = {"processed": [], "attempts": 0, "fail": {}, "on_init": None}
 
     def _init(self, cfg):
         self.detector = SimpleNamespace(last_aux=[])
@@ -54,6 +55,7 @@ def fake_pipeline(monkeypatch):
             state["on_init"]()  # model yükleme süresi simülasyonu
 
     def _process_frame(self, frame, frame_idx=None):
+        state["attempts"] += 1
         stage = state["fail"].get(frame_idx)
         if stage:
             raise RuntimeError(f"enjekte {stage} hatası (kare {frame_idx})")
@@ -94,6 +96,19 @@ def test_every_frame_failing_still_yields_valid_results(tmp_path, fake_pipeline)
     assert fake_pipeline["processed"] == []
     assert validate_results(doc) == []
     assert doc["tespitler"] == []
+
+
+def test_consecutive_failures_stop_the_stream(tmp_path, fake_pipeline, monkeypatch):
+    """Sistematik hata (ardışık N kare) akışı keser; bütçe dışı sonsuz deneme olmaz."""
+    monkeypatch.setattr(pipeline_mod, "MAX_CONSECUTIVE_FRAME_FAILURES", 3)
+    video = _write_video(tmp_path / "video.avi")
+    # 0 başarılı, 1-5 hepsi başarısız → 3. ardışık hatada (kare 3) kesilir
+    fake_pipeline["fail"] = {i: "tespit" for i in range(1, N_FRAMES)}
+    doc = predict.run_inference(video, str(tmp_path))
+    assert fake_pipeline["processed"] == [0]
+    assert fake_pipeline["attempts"] == 4
+    assert validate_results(doc) == []
+    assert [d["etiket"] for d in doc["tespitler"]] == ["bilgisayar"]  # kare 0 sonucu korunur
 
 
 def test_runtime_budget_counts_model_loading(tmp_path, fake_pipeline, monkeypatch):

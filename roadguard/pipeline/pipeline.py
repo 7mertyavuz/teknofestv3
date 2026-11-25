@@ -69,6 +69,11 @@ log = logging.getLogger("roadguard.pipeline")
 # (tuple'da O(n) idi; etki küçük ama her aux nesnesi için her frame çalışıyor).
 _DRIVER_FIELDS = frozenset(("phone", "smoking", "no_seatbelt", "fatigue"))
 
+# frames(): bu kadar ARDIŞIK kare işlenemezse hata sistematiktir (tek bozuk kare değil) →
+# akış kesilir, tüketici eldeki sonuçla finalize eder. Atlanan kareler yield edilmediği için
+# tüketicinin süre bütçesi kontrolü çalışmaz; bu sınır o durumda da koşuyu sınırlar.
+MAX_CONSECUTIVE_FRAME_FAILURES = 25
+
 
 def record_to_annotation(rec: TrackRecord) -> dict:
     """TrackRecord → dashboard canvas için annotation sözlüğü.
@@ -546,6 +551,7 @@ class Pipeline:
         self.speed.fps = self.fps  # hız tahmincisi de aynı fps'i kullansın (km/s doğru çıksın)
         i = 0  # kare sayacı
         n_failed = 0  # işlenemeyip atlanan kare sayısı
+        n_consecutive = 0  # ardışık başarısız kare sayısı
         try:
             while True:
                 # istenen kare sınırına ulaşıldıysa dur (max_frames=None ise sınırsız)
@@ -560,12 +566,20 @@ class Pipeline:
                     anno, events = self.process_frame(frame, i)  # kareyi tam pipeline'dan geçir
                 except Exception as e:  # noqa: BLE001
                     n_failed += 1
+                    n_consecutive += 1
                     if n_failed <= 10:
                         log.warning(
                             "kare %d işlenemedi, atlanıyor: %s", i, e, exc_info=n_failed == 1
                         )
                     i += 1
+                    if n_consecutive >= MAX_CONSECUTIVE_FRAME_FAILURES:
+                        log.error(
+                            "%d ardışık kare işlenemedi → akış kesiliyor (sistematik hata)",
+                            n_consecutive,
+                        )
+                        break
                     continue
+                n_consecutive = 0
                 yield frame, anno, events  # tüketiciye (dashboard/eval) akıt; tembel üretim
                 i += 1
         finally:
