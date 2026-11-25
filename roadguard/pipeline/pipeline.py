@@ -545,6 +545,7 @@ class Pipeline:
         self.fps = fps if fps and fps > 0 else 30.0  # geçersizse güvenli varsayılana (30) düş
         self.speed.fps = self.fps  # hız tahmincisi de aynı fps'i kullansın (km/s doğru çıksın)
         i = 0  # kare sayacı
+        n_failed = 0  # işlenemeyip atlanan kare sayısı
         try:
             while True:
                 # istenen kare sınırına ulaşıldıysa dur (max_frames=None ise sınırsız)
@@ -553,11 +554,24 @@ class Pipeline:
                 ok, frame = cap.read()  # sıradaki kareyi oku
                 if not ok:  # akış bittiyse/okuma başarısızsa döngüyü bitir
                     break
-                anno, events = self.process_frame(frame, i)  # kareyi tam pipeline'dan geçir
+                # Kare-başına izolasyon: tespit/takip/pose/plaka içindeki tek kare hatası
+                # jeneratörü sonlandırıp videonun KALANINI kaybettirmesin → logla, atla.
+                try:
+                    anno, events = self.process_frame(frame, i)  # kareyi tam pipeline'dan geçir
+                except Exception as e:  # noqa: BLE001
+                    n_failed += 1
+                    if n_failed <= 10:
+                        log.warning(
+                            "kare %d işlenemedi, atlanıyor: %s", i, e, exc_info=n_failed == 1
+                        )
+                    i += 1
+                    continue
                 yield frame, anno, events  # tüketiciye (dashboard/eval) akıt; tembel üretim
                 i += 1
         finally:
             cap.release()  # hata olsa da olmasa da kaynağı serbest bırak (kaynak sızıntısını önler)
+            if n_failed:
+                log.warning("%d/%d kare işlenemedi ve atlandı", n_failed, i)
 
     def run_video(self, source, max_frames: int | None = None) -> list[RoadGuardEvent]:
         """Tüm kaynağı işle, üretilen tüm event'leri döndür (offline/eval kullanımı)."""
