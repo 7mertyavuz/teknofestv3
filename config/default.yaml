@@ -123,8 +123,10 @@ models:
     # --- Stage-1 kanıt füzyonu ---
     # Dedektör tam karede phone/smoking NESNESİ görür ve kutu araca düşerse sürücü
     # bayrağına OR'lanır (Katman B oylamasından geçer). v4/yolo26 'phone' üretebilir.
+    # 'laptop' (stok COCO) sürücü füzyonuna GİRMEZ (pipeline _DRIVER_FIELDS süzer); yalnız
+    # src/predict → D-2 nesneler/bilgisayar çıktısı için last_aux'a alınır.
     fuse_detections: true
-    aux_classes: [phone, smoking]
+    aux_classes: [phone, smoking, laptop]
     # --- Katman B: ID-merkezli zaman-oylaması (DriverStateEngine + TrackVoter) ---
     # Ham bayrak (Katman A: pose-hibrit / YOLO26l / mock) her track_id için pencere
     # boyunca oylanır; bayrak yalnız son `window` karenin >= `min_votes` tanesinde

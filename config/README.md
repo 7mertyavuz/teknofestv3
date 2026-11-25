@@ -189,7 +189,8 @@ hibrit ROI nesne kanıtı (`roi_objects.*`); yolo: fine-tune YOLO26l detection.
 `driver_crop.*`: modele giden alanı sürücünün kişi kutusuna (+`pad_ratio`) daraltır
 (`redetect_every` = önbellek tazeleme, `min_gain` = ROI zaten darsa kırpmayı atla).
 `fuse_detections` + `aux_classes`: Stage-1'in tam karede gördüğü phone/smoking
-nesneleri araca düşüyorsa sürücü bayrağına OR'lanır.
+nesneleri araca düşüyorsa sürücü bayrağına OR'lanır. Listedeki `laptop` sürücü
+bayrağına girmez; yalnız D-2 `nesneler/bilgisayar` çıktısı için toplanır.
 `voting.*` (v2.3 — **Katman B `DriverStateEngine`**): per-`track_id` zaman-oylaması;
 `window`/`min_votes` (16/8 = mevcut davranış) bir bayrağı kararlı saymak için pencere +
 min True oy; `max_age` araç görünmeyince tamponun düşürüleceği kare. Eski per-(track,alan)
