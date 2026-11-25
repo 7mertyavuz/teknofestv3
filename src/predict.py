@@ -282,19 +282,24 @@ def _build_results(video_id, veh, behavior_spans, object_spans, person_roles, ty
         max(main_persons, key=lambda k: main_persons[k]["driver"] + main_persons[k]["passenger"])
         if main_persons else None
     )
+    # Koltuk başına TEK kayıt: track ID değişince aynı yolcu birden çok pid olur (video_2
+    # on_koltuk×2); aynı koltuğun pid'lerinin zamanları birleştirilip tek epizot seçilir.
+    seat_times: dict[str, list[tuple[float, float]]] = defaultdict(list)
     for pid, rec in main_persons.items():
         if pid == driver_pid:
             continue  # birincil/tek kişi = sürücü
         pf, df = rec.get("passenger", 0), rec.get("driver", 0)
         if pf >= MIN_PASSENGER_FRAMES and pf > df and rec.get("seats"):
             seat = rec["seats"].most_common(1)[0][0]
-            episodes = _collapse_episodes(rec.get("times", []))
-            if episodes:
-                peak_t, peak_c, _n = max(episodes, key=lambda e: e[2])
-                tespitler.append(
-                    {"zaman_saniye": peak_t, "kategori": "yolcular", "etiket": seat,
-                     "confidence_score": clamp_conf(peak_c)}
-                )
+            seat_times[seat].extend(rec.get("times", []))
+    for seat, times in seat_times.items():
+        episodes = _collapse_episodes(times)
+        if episodes:
+            peak_t, peak_c, _n = max(episodes, key=lambda e: e[2])
+            tespitler.append(
+                {"zaman_saniye": peak_t, "kategori": "yolcular", "etiket": seat,
+                 "confidence_score": clamp_conf(peak_c)}
+            )
 
     tespitler.sort(key=lambda d: (d["zaman_saniye"], d["kategori"], d["etiket"]))
     return {"video_id": video_id, "arac_bilgisi": arac, "tespitler": tespitler}

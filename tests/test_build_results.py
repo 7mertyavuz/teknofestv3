@@ -90,3 +90,18 @@ def test_min_passenger_frames_threshold(tmp_path):
     assert validate_results(doc) == []
     assert [d["etiket"] for d in _passengers(doc)] == ["arka_koltuk_2"]
 
+
+def test_one_record_per_seat_on_track_id_switch(tmp_path):
+    # STATE.md'de gözlenen 'on_koltuk×2': aynı yolcunun track ID'si değişince iki pid oluşur;
+    # koltuk başına tek kayıt beklenir, en çok kare gören epizodun tepesiyle.
+    veh = {MAIN: _veh_rec(200, 5000.0)}
+    persons = {
+        1: _person(MAIN, driver=150),
+        2: _person(MAIN, passenger=12, seat="on_koltuk", times=_frames(1.0, 12)),
+        3: _person(MAIN, passenger=30, seat="on_koltuk", times=_frames(10.0, 30)),
+    }
+    doc = _build_results("v.mp4", veh, {}, {}, persons, _clf(tmp_path))
+    assert validate_results(doc) == []
+    pax = _passengers(doc)
+    assert [d["etiket"] for d in pax] == ["on_koltuk"]
+    assert 10.0 <= pax[0]["zaman_saniye"] <= 12.9  # 30 karelik epizottan
